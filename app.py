@@ -1,42 +1,66 @@
-from flask import Flask, jsonify, request
-from flask_cors import CORS   # ← import di atas
-from controllers.auth_controller import auth
+from flask import Flask, send_from_directory
+from flask_cors import CORS
+
+from controllers.auth_controller import auth_bp
 from controllers.screening_controller import screening_bp
+from controllers.berita_controller import berita_bp
+from controllers.konsultasi_controller import konsultasi_bp
+from controllers.rujukan_controller import rujukan_bp
+
+# CONTROLLER ADMIN
+from controllers.controllers_admin.manajemen_controller import manajemen_bp
+from controllers.controllers_admin.manajemen_tenagamedis_controller import (
+    manajemen_tenaga_medis_bp
+)
+from controllers.controllers_admin.manajemen_faskes_controller import manajemen_faskes_bp
+
 from models.user_model import UserModel
 from models.screening_model import ScreeningModel
-from controllers.hasilscreening_controller import hasilscreening_bp
-from models.hasilscreening_model import HasilScreeningModel
+from models.berita_model import BeritaModel
+from models.konsultasi_model import KonsultasiModel
+from models.rujukan_model import RujukanModel
 
 
-app = Flask(__name__)
-CORS(app)   
+def create_app():
+    app = Flask(__name__)
+    CORS(app)
 
-# Buat tabel jika belum ada
-UserModel.create_table()
-ScreeningModel.create_table()
-HasilScreeningModel.create_table()
+    # CREATE TABLE
+    UserModel.create_table()
+    ScreeningModel.create_table()
+    BeritaModel.create_table()
+    KonsultasiModel.create_table()
+    RujukanModel.create_table()
 
-# Register blueprint (controller)
-app.register_blueprint(auth, url_prefix="/api")
-app.register_blueprint(screening_bp, url_prefix="/api")
-app.register_blueprint(hasilscreening_bp, url_prefix="/api")
+    # REGISTER BLUEPRINT USER
+    app.register_blueprint(auth_bp, url_prefix="/api")
+    app.register_blueprint(screening_bp, url_prefix="/api")
+    app.register_blueprint(berita_bp, url_prefix="/api")
+    app.register_blueprint(konsultasi_bp, url_prefix="/api")
+    app.register_blueprint(rujukan_bp, url_prefix="/api")
 
-# Controller sederhana
-# @app.route("/")
-# def home():
-#     return "Backend Flask Aktif!"
+    # REGISTER BLUEPRINT ADMIN
+    app.register_blueprint(manajemen_bp, url_prefix="/api/admin")
+    app.register_blueprint(
+        manajemen_tenaga_medis_bp,
+        url_prefix="/api/admin/tenagamedis"
+    )
+    app.register_blueprint(
+        manajemen_faskes_bp,
+        url_prefix="/api/admin/faskes"
+    )
 
-# @app.route("/api/data", methods=["GET"])
-# def get_data():
-#     return jsonify({"message": "Data dari backend"})
+    @app.route("/")
+    def home():
+        return "Backend Flask Aktif!"
 
-# @app.route("/api/send", methods=["POST"])
-# def send_data():
-#     content = request.json
-#     return jsonify({
-#         "status": "success",
-#         "received": content
-#     })
+    @app.route("/static/uploads/profile/<path:filename>")
+    def serve_profile_images(filename):
+        return send_from_directory("static/uploads/profile", filename)
+
+    return app
+
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app = create_app()
+    app.run(host="0.0.0.0", port=5000, debug=True)

@@ -67,3 +67,25 @@ class ScreeningModel:
             except Exception:
                 r["jawaban"] = r.get("jawaban")
         return rows
+
+    @staticmethod
+    def get_screening_by_id(screening_id):
+        db = get_db()
+        cursor = db.cursor(dictionary=True)
+
+        cursor.execute("SELECT * FROM screening WHERE id = %s", (screening_id,))
+        row = cursor.fetchone()
+
+        cursor.close()
+        db.close()
+
+        if not row:
+            return None
+
+        # Parse jawaban JSON
+        try:
+            row["jawaban"] = json.loads(row["jawaban"]) if row.get("jawaban") else None
+        except:
+            pass
+
+        return row
